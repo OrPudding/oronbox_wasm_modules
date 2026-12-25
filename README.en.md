@@ -2,7 +2,7 @@
 
 [简体中文](README.md) | English
 
-WebAssembly modules for QuickJS JavaScript execution, Opus frame decoding, and WebP encoding in OronBox
+WebAssembly modules for QuickJS JavaScript execution, Opus frame decoding, WebP encoding, and Glyphix MAS in OronBox
 
 ## Integration
 
@@ -10,15 +10,16 @@ Download `oronbox_wasm_modules.zip` from a Release, verify its accompanying SHA-
 
 | Module | Purpose | Wrapper source |
 |---|---|---|
-| `quickjs.wasm` | QuickJS JavaScript execution and host bridge | `quickjs/quickjs_bridge.c` |
+| `quickjs.wasm` | Official QuickJS-ng WASI command runtime | `quickjs/fetch.py` |
 | `opus_frame_decoder.wasm` | Opus audio frame decoding | `opus_decoder/opus_decoder.c` |
+| `glyphix_mas.wasm` | Glyphix MAS RPC / HTTP / FFI | `glyphix_mas/src/lib.rs` |
 | `webp_encoder.wasm` | RGBA-to-WebP encoding | `webp_encoder/webp_encoder.c` |
 
-The ZIP includes all three modules, a build manifest, and licenses. The `manifest.json` records the source commit, workspace state, toolchain versions, upstream sources, and module hashes
+The ZIP includes all four modules, a build manifest, and licenses. The `manifest.json` records the source commit, workspace state, toolchain versions, upstream sources, and module hashes
 
 ## Local development
 
-Install Zig, CMake, and Python. Binaryen’s `wasm-opt` optimizes the output. Toolchain versions used by CI are specified in the workflow
+Install Rust (wasm32-unknown-unknown), Zig, CMake, and Python. Binaryen’s `wasm-opt` optimizes the output. Toolchain versions used by CI are specified in the workflow
 
 Build and package all modules
 
@@ -29,9 +30,11 @@ bash tool/build.sh
 Build an individual module
 
 ~~~sh
-sh quickjs/build.sh
+python3 quickjs/fetch.py
 sh opus_decoder/build.sh
 sh webp_encoder/build.sh
+rustup target add wasm32-unknown-unknown
+sh glyphix_mas/build.sh
 ~~~
 
 Output goes to `dist` by default. Set `OUTPUT_DIR` to choose another directory

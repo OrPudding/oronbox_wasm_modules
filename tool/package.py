@@ -41,14 +41,20 @@ def exports(data):
 
 
 output = Path(sys.argv[1]).resolve()
-files = [output / name for name in ("quickjs.wasm", "opus_frame_decoder.wasm", "webp_encoder.wasm")]
+files = [output / name for name in ("quickjs.wasm", "opus_frame_decoder.wasm", "webp_encoder.wasm", "glyphix_mas.wasm")]
 for path in files:
     if path.read_bytes()[:8] != b"\x00asm\x01\x00\x00\x00":
         raise ValueError("Invalid core Wasm module " + str(path))
-sources = ("quickjs/quickjs_bridge.c", "opus_decoder/opus_decoder.c", "webp_encoder/webp_encoder.c")
+sources = (None, "opus_decoder/opus_decoder.c", "webp_encoder/webp_encoder.c", "glyphix_mas/src/lib.rs")
 root = Path(__file__).resolve().parents[1]
 for path, source in zip(files, sources):
+    if source is None:
+        if "_start" not in exports(path.read_bytes()):
+            raise ValueError("QuickJS must be a WASI command")
+        continue
     expected = set(re.findall(r'export_name\("([^"]+)"\)', (root / source).read_text()))
+    if source.endswith(".rs"):
+        expected = {"mas_input", "mas_execute", "mas_output", "mas_length"}
     expected.add("memory")
     missing = expected - exports(path.read_bytes())
     if missing:
@@ -57,12 +63,14 @@ manifest = {
     "commit": subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip(),
     "dirty": bool(subprocess.check_output(["git", "-C", str(root), "status", "--porcelain"])),
     "toolchain": {
+        "rustc": subprocess.check_output(["rustc", "--version"], text=True).strip(),
         "zig": subprocess.check_output(["zig", "version"], text=True).strip(),
         "cmake": subprocess.check_output(["cmake", "--version"], text=True).splitlines()[0],
         "binaryen": subprocess.check_output(["wasm-opt", "--version"], text=True).strip()
         if shutil.which("wasm-opt") else None,
     },
     "sources": json.loads((root / "tool/sources.json").read_text()),
+    "cargoLockSha256": hashlib.sha256((root / "glyphix_mas/Cargo.lock").read_bytes()).hexdigest(),
     "modules": {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in files},
 }
 (output / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")

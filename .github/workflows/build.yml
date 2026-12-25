@@ -33,6 +33,12 @@ jobs:
       - name: Install build tools
         run: sudo apt-get update && sudo apt-get install -y cmake binaryen
 
+      - name: Check Glyphix MAS
+        working-directory: glyphix_mas
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo test --locked --target-dir .build
+
       - name: Build and package modules
         run: bash tool/build.sh
 
